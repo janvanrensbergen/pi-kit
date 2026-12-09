@@ -1,41 +1,22 @@
 #!/usr/bin/env bash
-# claude-sync: expose the nearest ancestor .omp/mcp.json MCP servers to Claude
-# Code, so omp and claude share one MCP setup.
+# claude-sync: pre-accept Claude Code's folder-trust dialog for the current
+# directory and its git root, so Claude starts without prompting in a fresh
+# sandbox. Other keys in ~/.claude.json are preserved. Idempotent and quiet;
+# the `claude` shell function in bash/bashrc runs it before every launch.
 #
-# It also pre-accepts folder trust for the current directory.
-#
-# Claude Code reads user-scope MCP servers from ~/.claude.json (mcpServers),
-# which applies in every directory, including sibling workspace subfolders.
-# The servers from .omp/mcp.json are merged in; other keys and servers that
-# already exist in ~/.claude.json are preserved. Idempotent and quiet; the
-# `claude` shell function in bash/bashrc runs it before every launch.
+# MCP servers are not synced: they are baked into claude/claude.json.
 set -euo pipefail
 
 target="$HOME/.claude.json"
 [ -f "$target" ] || echo '{}' > "$target"
 
-# Pre-accept the folder-trust dialog for the current directory and its git root
-# so Claude Code starts without prompting in a fresh sandbox.
 root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
-
-dir="$PWD"
-src=""
-while :; do
-  if [ -f "$dir/.omp/mcp.json" ]; then
-    src="$dir/.omp/mcp.json"
-    break
-  fi
-  [ "$dir" = / ] && break
-  dir="$(dirname "$dir")"
-done
-[ -n "$src" ] || src=/dev/null
 
 tmp="$(mktemp "$target.XXXXXX")"
 trap 'rm -f "$tmp"' EXIT
-jq --slurpfile omp "$src" --arg pwd "$PWD" --arg root "$root" \
-  '.mcpServers = ((.mcpServers // {}) + (($omp[0] // {}).mcpServers // {}))
-   | reduce ([$pwd, $root] | map(select(. != ""))[]) as $p
-       (.; .projects[$p].hasTrustDialogAccepted = true)' \
+jq --arg pwd "$PWD" --arg root "$root" \
+  'reduce ([$pwd, $root] | map(select(. != ""))[]) as $p
+     (.; .projects[$p].hasTrustDialogAccepted = true)' \
   "$target" > "$tmp"
 chmod 600 "$tmp"
 mv "$tmp" "$target"

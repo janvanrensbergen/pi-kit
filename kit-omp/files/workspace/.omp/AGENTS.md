@@ -151,8 +151,13 @@ URL `read` tools, and over `curl`. Pass `--json` when the output is parsed.
      content, or `--multi` to fuse results from several backends.
 - `ketch code "<pattern>" --lang <lang>`: find real-world usage in public OSS
      source.
-- `ketch docs "<library>"`: version-aware library documentation (Context7).
-     It needs a Context7 key; on exit `5` use the Context7 MCP tools instead.
+- `ketch docs "<question>" -b context7 --library <id>`: version-aware library
+     documentation from Context7. Get the ID first with
+     `ketch docs "<library>" -b context7 --resolve` (a bare library name
+     returns HTTP 400). The default backend, `search`, scrapes docs sites, and
+     many of them block automated readers (HTTP 403). The Context7 key comes
+     from the `context7` sbx secret; without it, Context7 still works
+     anonymously within a monthly quota.
 - `ketch scrape <url>...`: turn HTML pages or text PDFs into clean markdown,
      with automatic headless-browser fallback for JS-rendered pages.
 - `ketch crawl <url>`: bounded site or sitemap crawl.
@@ -297,7 +302,7 @@ Built-in OMP capabilities:
   authentication is available.
 - Use `ketch` for all external information (see "Web research with ketch"),
   including `ketch docs` for current, version-specific library documentation;
-  the Context7 MCP tools are the fallback when `ketch docs` lacks a key. For
+  the Context7 MCP tools are the fallback when `ketch docs -b context7` fails. For
   important decisions, prefer official documentation, specifications, source
   code, release notes, repositories, and vendor advisories; inspect source
   pages, verify versions and publication dates, and cite URLs.

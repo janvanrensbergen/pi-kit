@@ -82,9 +82,9 @@ fi
 #   omp
 # fi
 
-# Share the sandbox's .omp/mcp.json MCP servers with Claude Code before each
+# Pre-accept Claude Code folder trust for the current directory before each
 # launch (see bash/claude-sync).
 claude() {
-  claude-sync || echo "claude-sync failed; continuing without shared MCP servers" >&2
+  claude-sync || echo "claude-sync failed; continuing without pre-accepted folder trust" >&2
   command claude "$@"
 }

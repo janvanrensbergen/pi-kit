@@ -1,5 +1,11 @@
 {
   "hasCompletedOnboarding": true,
   "theme": "auto",
-  "numStartups": 1
+  "numStartups": 1,
+  "mcpServers": {
+    "docker-gateway": {
+      "type": "http",
+      "url": "http://mcp-gateway.docker.internal/mcp"
+    }
+  }
 }

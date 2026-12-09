@@ -101,3 +101,15 @@ credentials:
         - domain: raw.githubusercontent.com
           header: Authorization
           format: Bearer %s
+  - service: context7
+    apiKey:
+      # Lifts Context7's anonymous quota (about 200 requests a month per IP)
+      # for `ketch docs -b context7`. ketch reads KETCH_CONTEXT7_API_KEY, so
+      # the sandbox only holds the proxy placeholder; the proxy injects the
+      # real key on the wire.
+      name: KETCH_CONTEXT7_API_KEY
+      proxyManaged: true
+      inject:
+        - domain: context7.com
+          header: Authorization
+          format: Bearer %s

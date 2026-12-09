@@ -119,6 +119,9 @@ options; edit or delete the file to change the sandbox.
             print -r -- '  github:'
             print -r -- '    apiKey:'
             print -r -- '      domains: [api.github.com, github.com, objects.githubusercontent.com, raw.githubusercontent.com]'
+            print -r -- '  context7:'
+            print -r -- '    apiKey:'
+            print -r -- '      domains: [context7.com]'
             if (( ${kits[(I)*copilot-kit*]} )); then
                 print -r -- '  copilot:'
                 print -r -- '    apiKey:'
@@ -176,6 +179,9 @@ bindings:
   github:
     apiKey:
       domains: [api.github.com, github.com, objects.githubusercontent.com, raw.githubusercontent.com]
+  context7:
+    apiKey:
+      domains: [context7.com]
   copilot:
     apiKey:
       domains: [api.githubcopilot.com, api.individual.githubcopilot.com, api.business.githubcopilot.com, api.enterprise.githubcopilot.com, copilot.github.com]
@@ -261,8 +267,8 @@ OMP setup instead of keeping a second copy:
   `.omp/AGENTS.md` and `.omp/RULES.md`. Claude walks up the tree for
   `CLAUDE.md`, so subfolder workspaces inherit it without `omp-link-parent`.
 - **Skills:** `~/.claude/skills` is a symlink to `~/.omp/agent/skills`.
-- **MCP:** `bash/claude-sync` merges the nearest `.omp/mcp.json` servers into
-  `~/.claude.json` (user scope); the `claude` shell function in `bash/bashrc`
+- **MCP:** the `docker-gateway` server is baked into `claude/claude.json`; keep it in step with `.omp/mcp.json`. `bash/claude-sync` only pre-accepts folder trust in
+  `~/.claude.json`; the `claude` shell function in `bash/bashrc`
   runs it before every launch.
 - **Plugins:** `rtk init -g --auto-patch` installs the rtk bash hook for
   Claude, `egm` is installed from the same pinned checkout OMP uses, and `ketch`
@@ -329,7 +335,7 @@ own binding rather than a runtime argument.
 | `omp/config.yml` | Oh My Pi runtime resource-path configuration |
 | `docs/` | Reference notes (e.g. GitHub Copilot model pricing) |
 | `prompts/` `themes/` `extensions/` | Optional resource categories; `extensions/rtk.js` supplies the OMP RTK bash rewrite hook |
-| `bash/claude-sync` | Merges the sandbox's `.omp/mcp.json` MCP servers into Claude Code's user config; run by the `claude` shell function |
+| `bash/claude-sync` | Pre-accepts Claude Code folder trust for the current directory; run by the `claude` shell function |
 | `bash/omp-link-parent` | Mirrors a subfolder workspace's `.omp` entries from the sandbox-root `.omp` (see above); bound to `prefix+alt+o` / `prefix+alt+shift+o` (`--force`) in `herdr/config.toml` |
 
 The RTK bash rewrite hook ships as a local OMP extension (`extensions/rtk.js`)
