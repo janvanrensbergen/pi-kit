@@ -88,3 +88,16 @@ claude() {
   claude-sync || echo "claude-sync failed; continuing without pre-accepted folder trust" >&2
   command claude "$@"
 }
+
+# Project-level OMP config is baked into ~/.omp/project. OMP stops looking for
+# ancestor config once a ./.omp exists, so when the current directory has none,
+# create it as a full set of symlinks to every baked entry, then run omp.
+omp() {
+  local src="$HOME/.omp/project" entry
+  if [ "$PWD" != "$HOME" ] && [ ! -e .omp ] && [ -d "$src" ]; then
+    mkdir .omp && for entry in "$src"/* "$src"/.[!.]*; do
+      [ -e "$entry" ] && ln -s "$entry" ".omp/${entry##*/}"
+    done
+  fi
+  command omp "$@"
+}

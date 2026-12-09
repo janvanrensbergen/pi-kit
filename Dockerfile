@@ -40,7 +40,6 @@ ENV SHELL=/bin/bash
 ENV COPILOT_INTEGRATION_ID=copilot-developer-cli
 ENV PATH="/home/agent/.local/bin:/home/agent/.bun/bin:${PATH}"
 COPY --chown=agent:agent bash/bashrc /home/agent/.bashrc
-COPY --chown=agent:agent bash/omp-link-parent /home/agent/.local/bin/omp-link-parent
 COPY --chown=agent:agent --chmod=755 bash/claude-sync /home/agent/.local/bin/claude-sync
 COPY --chown=agent:agent claude/claude.json /home/agent/.claude.json
 COPY --chown=agent:agent claude/settings.json /home/agent/.claude/settings.json
@@ -85,6 +84,9 @@ RUN curl -fsSL https://bun.sh/install | bash \
  COPY --chown=agent:agent prompts /home/agent/.omp/agent/prompts
  COPY --chown=agent:agent extensions /home/agent/.omp/agent/extensions
  COPY --chown=agent:agent omp/config.yml /home/agent/.omp/agent/config.yml
+ # Project-level OMP config (AGENTS.md, RULES.md, config.yml, mcp.json). The `omp` shell
+ # function in bash/bashrc symlinks these into ./.omp of the current directory.
+ COPY --chown=agent:agent omp/project /home/agent/.omp/project
  # Blackhole global settings: footer status bar off (compaction and memory keep running).
  COPY --chown=agent:agent omp/pi-blackhole-config.json /home/agent/.omp/agent/pi-blackhole/pi-blackhole-config.json
  # Herdr's omp integration needs ~/.omp/agent/extensions, so install it after the COPY above.

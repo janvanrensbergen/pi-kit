@@ -29,7 +29,7 @@ sbx run omp --kit ghcr.io/janvanrensbergen/omp-kit:latest \
   --kit ghcr.io/janvanrensbergen/claude-code-kit:latest
 ```
 
-The workspace config (`kit-omp/files/workspace/.omp/config.yml`) defaults to
+The workspace config (`omp/project/config.yml`) defaults to
 `github-copilot` models and uses `openrouter` for the Jev judge role, so those
 two mixins match the shipped defaults; with other combinations, change the
 default models. Add a provider to a running sandbox with
@@ -317,34 +317,14 @@ Never point OMP at a Claude subscription: Anthropic only allows subscription
 login in the unmodified Claude Code binary. See
 `docs/research/claude-code-alongside-omp.md`.
 
-#### Linking subfolder workspaces to the sandbox-root `.omp`
+#### Project config (`.omp`)
 
-The kit installs `.omp` only in the sandbox's top folder. Herdr workspaces
-for sibling project subfolders (`cd` into `Harmonix/`, `efti/`, ...) run
-`omp` there without their own `.omp`. OMP only inherits project config
-(`SYSTEM.md`, `RULES.md`, `AGENTS.md`, `skills/`, `mcp.json`, `config.yml`,
-commands, hooks, tools, extensions, ...) from the *nearest ancestor* `.omp`
-directory when no `.omp` exists at the current directory at all. The moment
-any `.omp` exists at `cwd`, OMP stops walking further up: it does not merge
-a locally-partial `.omp` with the parent's, it just uses what's present
-locally. So symlinking only a subset of entries (say, just `mcp.json`)
-would silently drop the parent's `skills/`, `AGENTS.md`, etc. instead of
-inheriting them.
-
-`bash/omp-link-parent` (installed as `omp-link-parent` on `PATH`) avoids that
-by mirroring every top-level entry of `../.omp` into `./.omp` as a symlink.
-Run it once per subfolder:
-
-```bash
-cd Harmonix
-omp-link-parent           # fails if ./.omp already exists
-omp-link-parent --force   # replaces colliding entries, backing up real files/dirs as <name>.bak-<timestamp>
-```
-
-`herdr/config.toml` binds `prefix+alt+o` to a popup running the plain command,
-and `prefix+alt+shift+o` to the `--force` variant, both in the focused pane's
-directory. Custom Herdr command keybindings are static, so `--force` needs its
-own binding rather than a runtime argument.
+The project-level OMP config (`AGENTS.md`, `RULES.md`, `config.yml`, `mcp.json`)
+lives in `omp/project/` and is baked into the image at `~/.omp/project`. The
+`omp` shell function (`bash/bashrc`) runs before the real binary: when the
+current directory has no `.omp`, it creates one holding a symlink to every
+baked entry. An existing `.omp` is left untouched (OMP stops walking up to
+ancestor config once one exists, so it is never merged or partially linked).
 
 ## What's inside
 
@@ -359,7 +339,7 @@ own binding rather than a runtime argument.
 | `docs/` | Reference notes (e.g. GitHub Copilot model pricing) |
 | `prompts/` `themes/` `extensions/` | Optional resource categories; `extensions/rtk.js` supplies the OMP RTK bash rewrite hook |
 | `bash/claude-sync` | Pre-accepts Claude Code folder trust for the current directory; run by the `claude` shell function |
-| `bash/omp-link-parent` | Mirrors a subfolder workspace's `.omp` entries from the sandbox-root `.omp` (see above); bound to `prefix+alt+o` / `prefix+alt+shift+o` (`--force`) in `herdr/config.toml` |
+| `omp/project/` | Project-level OMP config baked to `~/.omp/project` and symlinked into `./.omp` by the `omp` shell function |
 
 The RTK bash rewrite hook ships as a local OMP extension (`extensions/rtk.js`)
 because RTK v0.48.0 does not yet install `--agent omp` directly.
