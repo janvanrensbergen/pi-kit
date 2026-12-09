@@ -102,6 +102,15 @@ options; edit or delete the file to change the sandbox.
             print -r -- "  - $image"
             for i in "${kits[@]}"; do print -r -- "  - $i"; done
 
+            if (( $#kotlin )); then
+                # Shared download cache for the Kotlin LSP kit (fetched once, reused by every sandbox).
+                local cache="${XDG_CACHE_HOME:-$HOME/.cache}/omp-sbx/kotlin-lsp"
+                mkdir -p "$cache" || return 1
+                print -r -- 'additionalWorkspaces:'
+                print -r -- "  - path: '${cache//$q/$q$q}'"
+                print -r -- '    target: /home/agent/.cache/kotlin-lsp'
+            fi
+
             if (( $#token_opt )); then
                 # Per-sandbox Claude subscription token; sbx removes it with the sandbox
                 # and provisions it again on the next create.
@@ -256,6 +265,18 @@ sandbox architecture from `marketplace.visualstudio.com`, verifies its pinned
 sha256, installs it under `~/.local/share/kotlin-lsp/<version>`, links
 `~/.local/bin/kotlin-lsp`, and writes `~/.omp/agent/lsp.json`. To upgrade, bump
 `VERSION` and both `SHA256` values in `kit-kotlin-lsp/spec.yaml`.
+
+The zsh helper's `-k` flag also mounts the host directory
+`~/.cache/omp-sbx/kotlin-lsp` at `/home/agent/.cache/kotlin-lsp` (an
+`additionalWorkspaces` entry in `sbxenv.yaml`). The installer stores the
+verified package there and reuses it, so only the first `-k` sandbox
+downloads; the sha256 is checked on every use and a bad cache file is
+discarded. Delete the host directory to clear it. The mount is read-write, so
+the agent can write to that one directory. Existing `sbxenv.yaml` files are not
+regenerated: add the entry by hand, or delete the file and recreate the
+sandbox. Mounts apply only at creation, so `sbx kit add` on a running sandbox
+still downloads. Kit-declared host mounts are not an option because they need
+v3 kits, which cannot combine with the v2 kits used here.
 
 #### Claude Code next to OMP
 

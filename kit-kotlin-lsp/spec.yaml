@@ -30,10 +30,27 @@ setup:
         TMP=$(mktemp -d)
         trap 'rm -rf "$TMP"' EXIT
 
-        echo "[kotlin-lsp] Downloading kotlin-server $VERSION for $PLATFORM"
-        curl --proto '=https' --tlsv1.2 -fsSL -o "$TMP/kotlin-server.vsix.gz" \
-          "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/JetBrains/vsextensions/kotlin-server/$VERSION/vspackage?targetPlatform=$PLATFORM"
-        echo "$SHA256  $TMP/kotlin-server.vsix.gz" | sha256sum -c -
+        # Optional download cache: the .omp helper mounts a host directory here
+        # (sbxenv additionalWorkspaces) so the package is fetched once for all
+        # sandboxes. Without the mount it is just an unused local directory.
+        CACHE_DIR="$HOME/.cache/kotlin-lsp"
+        CACHE_FILE="$CACHE_DIR/kotlin-server-$VERSION-$PLATFORM.vsix.gz"
+        mkdir -p "$CACHE_DIR" 2>/dev/null || true
+
+        # Always verify before use; a corrupt or tampered cache entry is discarded.
+        if [ -f "$CACHE_FILE" ] && echo "$SHA256  $CACHE_FILE" | sha256sum -c - >/dev/null 2>&1; then
+          echo "[kotlin-lsp] Using cached kotlin-server $VERSION for $PLATFORM"
+          cp "$CACHE_FILE" "$TMP/kotlin-server.vsix.gz"
+        else
+          rm -f "$CACHE_FILE" 2>/dev/null || true
+          echo "[kotlin-lsp] Downloading kotlin-server $VERSION for $PLATFORM"
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$TMP/kotlin-server.vsix.gz" \
+            "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/JetBrains/vsextensions/kotlin-server/$VERSION/vspackage?targetPlatform=$PLATFORM"
+          echo "$SHA256  $TMP/kotlin-server.vsix.gz" | sha256sum -c -
+          # Best effort: cache only the verified file; ignore a read-only or missing cache.
+          cp "$TMP/kotlin-server.vsix.gz" "$CACHE_FILE.part" 2>/dev/null \
+            && mv "$CACHE_FILE.part" "$CACHE_FILE" 2>/dev/null || rm -f "$CACHE_FILE.part" 2>/dev/null || true
+        fi
 
         # The Marketplace serves the .vsix (a zip) gzip-compressed.
         gzip -dc "$TMP/kotlin-server.vsix.gz" > "$TMP/kotlin-server.vsix"
