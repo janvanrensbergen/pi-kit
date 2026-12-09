@@ -42,6 +42,9 @@ ENV PATH="/home/agent/.local/bin:/home/agent/.bun/bin:${PATH}"
 COPY --chown=agent:agent bash/bashrc /home/agent/.bashrc
 COPY --chown=agent:agent bash/omp-link-parent /home/agent/.local/bin/omp-link-parent
 COPY --chown=agent:agent bash/claude-sync /home/agent/.local/bin/claude-sync
+COPY --chown=agent:agent claude/claude.json /home/agent/.claude.json
+COPY --chown=agent:agent claude/settings.json /home/agent/.claude/settings.json
+COPY --chown=agent:agent --chmod=755 claude/statusline.sh /home/agent/.claude/statusline.sh
 COPY --chown=agent:agent rtk/config.toml /home/agent/.config/rtk/config.toml
 COPY --chown=agent:agent herdr/config.toml /home/agent/.config/herdr/config.toml
 COPY --chown=agent:agent omp/gcx/config.yaml /home/agent/.config/gcx/config.yaml

@@ -1,0 +1,6 @@
+{
+  "statusLine": {
+    "type": "command",
+    "command": "/home/agent/.claude/statusline.sh"
+  }
+}
