@@ -284,9 +284,10 @@ The image also ships the `claude` CLI (pinned by `CLAUDE_CODE_VERSION`) and
 herdr's Claude integration, so run `claude` in any herdr pane. It shares the
 OMP setup instead of keeping a second copy:
 
-- **Instructions:** `kit-omp/files/workspace/CLAUDE.md` imports
-  `.omp/AGENTS.md` and `.omp/RULES.md`. Claude walks up the tree for
-  `CLAUDE.md`, so subfolder workspaces inherit it without `omp-link-parent`.
+- **Instructions:** `claude/CLAUDE.md` installs to `~/.claude/CLAUDE.md`, so its
+  hard rules, tool preferences and token budget apply in every project. omp's
+  `.omp/AGENTS.md` is not imported. Add project-specific notes in the repo's own
+  `CLAUDE.md`. `rtk init -g --auto-patch` appends `@RTK.md` to the user file.
 - **Skills:** `~/.claude/skills` is a symlink to `~/.omp/agent/skills`.
 - **MCP:** the `docker-gateway` server is baked into `claude/claude.json`; keep it in step with `.omp/mcp.json`. `bash/claude-sync` only pre-accepts folder trust in
   `~/.claude.json`; the `claude` shell function in `bash/bashrc`

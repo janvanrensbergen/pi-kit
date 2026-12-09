@@ -44,6 +44,7 @@ COPY --chown=agent:agent bash/omp-link-parent /home/agent/.local/bin/omp-link-pa
 COPY --chown=agent:agent --chmod=755 bash/claude-sync /home/agent/.local/bin/claude-sync
 COPY --chown=agent:agent claude/claude.json /home/agent/.claude.json
 COPY --chown=agent:agent claude/settings.json /home/agent/.claude/settings.json
+COPY --chown=agent:agent claude/CLAUDE.md /home/agent/.claude/CLAUDE.md
 COPY --chown=agent:agent claude/agents/ /home/agent/.claude/agents/
 COPY --chown=agent:agent claude/commands/ /home/agent/.claude/commands/
 COPY --chown=agent:agent --chmod=755 claude/statusline.sh /home/agent/.claude/statusline.sh

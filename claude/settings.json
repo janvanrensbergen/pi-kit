@@ -2,5 +2,9 @@
   "statusLine": {
     "type": "command",
     "command": "/home/agent/.claude/statusline.sh"
-  }
+  },
+  "workflowSizeGuideline": "small",
+  "workflowKeywordTriggerEnabled": false,
+  "awaySummaryEnabled": false,
+  "autoContinueAtUsageLimit": false
 }
