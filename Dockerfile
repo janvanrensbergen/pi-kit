@@ -2,6 +2,7 @@ FROM docker/sandbox-templates:shell-docker
 ARG OMP_VERSION=19.0.0
 ARG RTK_VERSION=v0.48.0
 ARG OHMYJEV_VERSION=0.14.0
+ARG CLAUDE_CODE_VERSION=2.1.340
 ARG EGM_VERSION=0.1.1
 ARG EGM_COMMIT=70406c4d22cc7ea8299637c2c5b44625c48b3f08
 LABEL org.opencontainers.image.title="Docker Sandbox Template for Oh My Pi"
@@ -28,6 +29,11 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 ENV RTK_TELEMETRY_DISABLED=1
+# Claude Code: no auto-update (version is pinned), telemetry or claude.ai connectors.
+ENV DISABLE_AUTOUPDATER=1
+ENV DISABLE_TELEMETRY=1
+ENV DISABLE_ERROR_REPORTING=1
+ENV ENABLE_CLAUDEAI_MCP_SERVERS=false
 ENV SHELL=/bin/bash
 # The copilot sbx secret is a fine-grained PAT. Copilot rejects PATs under
 # OMP's default chat identity (copilot-chat); the Copilot CLI identity accepts them.
@@ -35,6 +41,7 @@ ENV COPILOT_INTEGRATION_ID=copilot-developer-cli
 ENV PATH="/home/agent/.local/bin:/home/agent/.bun/bin:${PATH}"
 COPY --chown=agent:agent bash/bashrc /home/agent/.bashrc
 COPY --chown=agent:agent bash/omp-link-parent /home/agent/.local/bin/omp-link-parent
+COPY --chown=agent:agent bash/claude-sync /home/agent/.local/bin/claude-sync
 COPY --chown=agent:agent rtk/config.toml /home/agent/.config/rtk/config.toml
 COPY --chown=agent:agent herdr/config.toml /home/agent/.config/herdr/config.toml
 COPY --chown=agent:agent omp/gcx/config.yaml /home/agent/.config/gcx/config.yaml
@@ -56,6 +63,11 @@ RUN curl -fsSL https://bun.sh/install | bash \
     && git -C /home/agent/.omp/plugins/cache/marketplaces/egm checkout --detach "${EGM_COMMIT}" \
     && test "$(bun -e 'console.log(require(process.env.HOME + "/.omp/plugins/cache/marketplaces/egm/plugin.json").version)')" = "${EGM_VERSION}" \
     && omp plugin install egm@egm \
+    && curl -fsSL https://claude.ai/install.sh | bash -s -- "${CLAUDE_CODE_VERSION}" \
+    && claude --version \
+    && rtk init -g --auto-patch \
+    && claude plugin marketplace add /home/agent/.omp/plugins/cache/marketplaces/egm \
+    && claude plugin install egm@egm \
     && omp plugin install github:RockinPaul/pi-blackhole-omp \
     && omp plugin install ohmyjev@${OHMYJEV_VERSION} \
     && omp plugin config set ohmyjev writeGate false
@@ -70,7 +82,9 @@ RUN curl -fsSL https://bun.sh/install | bash \
  # Blackhole global settings: footer status bar off (compaction and memory keep running).
  COPY --chown=agent:agent omp/pi-blackhole-config.json /home/agent/.omp/agent/pi-blackhole/pi-blackhole-config.json
  # Herdr's omp integration needs ~/.omp/agent/extensions, so install it after the COPY above.
- RUN herdr integration install omp && herdr plugin install --yes cloudmanic/herdr-plus
+ RUN herdr integration install omp && herdr integration install claude && herdr plugin install --yes cloudmanic/herdr-plus
+ # Claude Code reads the same skills as OMP: one SKILL.md tree, two entry points.
+ RUN mkdir -p /home/agent/.claude && ln -s /home/agent/.omp/agent/skills /home/agent/.claude/skills
  
  RUN /home/agent/.bun/bin/bun pm cache rm 2>/dev/null || true
  

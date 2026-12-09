@@ -1,0 +1,29 @@
+schemaVersion: "2"
+kind: mixin
+name: claude-code
+displayName: Claude Code
+description: "Claude Code subscription access for the OMP sandbox: egress and a proxy-managed CLAUDE_CODE_OAUTH_TOKEN (subscription token, never an API key)"
+
+# Subscription-only on purpose. Do NOT add an ANTHROPIC_API_KEY credential:
+# Claude Code ranks it above subscription login and would bill per token.
+# Store a token per sandbox, from `claude setup-token` run as that account:
+#   tr -d '[:space:]' < token | sbx secret set anthropic --sandbox <name>
+# and approve the injection with a binding in sbxenv.yaml (see README).
+# Never run /login inside the sandbox: it recreates a global secret.
+permissions:
+  network:
+    allow:
+      - api.anthropic.com
+      - platform.claude.com
+      - claude.ai
+      - claude.com
+
+credentials:
+  - service: anthropic
+    apiKey:
+      name: CLAUDE_CODE_OAUTH_TOKEN
+      proxyManaged: true
+      inject:
+        - domain: api.anthropic.com
+          header: Authorization
+          format: "Bearer %s"

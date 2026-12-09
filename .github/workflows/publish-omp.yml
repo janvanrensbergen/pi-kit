@@ -11,7 +11,7 @@ on:
       - .github/workflows/publish-omp.yml
       - kit-omp/**
       - kit-kotlin-lsp/**
-      - kit-anthropic/**
+      - kit-claude-code/**
       - kit-openrouter/**
       - kit-copilot/**
       - skills/**
@@ -32,7 +32,7 @@ jobs:
       image: ${{ steps.filter.outputs.image }}
       kit_omp: ${{ steps.filter.outputs.kit_omp }}
       kit_kotlin_lsp: ${{ steps.filter.outputs.kit_kotlin_lsp }}
-      kit_anthropic: ${{ steps.filter.outputs.kit_anthropic }}
+      kit_claude_code: ${{ steps.filter.outputs.kit_claude_code }}
       kit_openrouter: ${{ steps.filter.outputs.kit_openrouter }}
       kit_copilot: ${{ steps.filter.outputs.kit_copilot }}
     steps:
@@ -53,8 +53,8 @@ jobs:
               - kit-omp/**
             kit_kotlin_lsp:
               - kit-kotlin-lsp/**
-            kit_anthropic:
-              - kit-anthropic/**
+            kit_claude_code:
+              - kit-claude-code/**
             kit_openrouter:
               - kit-openrouter/**
             kit_copilot:
@@ -82,7 +82,7 @@ jobs:
         uses: docker/setup-buildx-action@v4
 
       - name: Log in to GHCR (Docker)
-        if: env.FORCE_ALL == 'true' || needs.changes.outputs.image == 'true' || needs.changes.outputs.kit_omp == 'true' || needs.changes.outputs.kit_kotlin_lsp == 'true' || needs.changes.outputs.kit_anthropic == 'true' || needs.changes.outputs.kit_openrouter == 'true' || needs.changes.outputs.kit_copilot == 'true'
+        if: env.FORCE_ALL == 'true' || needs.changes.outputs.image == 'true' || needs.changes.outputs.kit_omp == 'true' || needs.changes.outputs.kit_kotlin_lsp == 'true' || needs.changes.outputs.kit_claude_code == 'true' || needs.changes.outputs.kit_openrouter == 'true' || needs.changes.outputs.kit_copilot == 'true'
         uses: docker/login-action@v4
         with:
           registry: ghcr.io
@@ -104,7 +104,7 @@ jobs:
             OMP_VERSION=19.0.0
 
       - name: Install sbx
-        if: env.FORCE_ALL == 'true' || needs.changes.outputs.kit_omp == 'true' || needs.changes.outputs.kit_kotlin_lsp == 'true' || needs.changes.outputs.kit_anthropic == 'true' || needs.changes.outputs.kit_openrouter == 'true' || needs.changes.outputs.kit_copilot == 'true'
+        if: env.FORCE_ALL == 'true' || needs.changes.outputs.kit_omp == 'true' || needs.changes.outputs.kit_kotlin_lsp == 'true' || needs.changes.outputs.kit_claude_code == 'true' || needs.changes.outputs.kit_openrouter == 'true' || needs.changes.outputs.kit_copilot == 'true'
         run: |
           set -euo pipefail
           archive="${RUNNER_TEMP}/docker-sbx.tar.gz"
@@ -144,12 +144,12 @@ jobs:
           done
           exit 1
 
-      - name: Publish kit-anthropic to GHCR
-        if: env.FORCE_ALL == 'true' || needs.changes.outputs.kit_anthropic == 'true'
+      - name: Publish kit-claude-code to GHCR
+        if: env.FORCE_ALL == 'true' || needs.changes.outputs.kit_claude_code == 'true'
         run: |
           set -euo pipefail
           for attempt in 1 2 3 4 5 6; do
-            if sbx kit push ./kit-anthropic ghcr.io/janvanrensbergen/anthropic-kit:latest; then
+            if sbx kit push ./kit-claude-code ghcr.io/janvanrensbergen/claude-code-kit:latest; then
               exit 0
             fi
             if [ "$attempt" -lt 6 ]; then

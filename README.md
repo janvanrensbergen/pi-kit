@@ -12,21 +12,21 @@ tags/releases:
 - `ghcr.io/janvanrensbergen/omp-sandbox`: sandbox image built from `Dockerfile`
 - `ghcr.io/janvanrensbergen/omp-kit:latest`: sbx kit from `kit-omp/spec.yaml`
 - `ghcr.io/janvanrensbergen/kotlin-lsp-kit:latest`: Kotlin LSP mixin from `kit-kotlin-lsp/spec.yaml`
-- `ghcr.io/janvanrensbergen/anthropic-kit:latest`: Anthropic provider mixin from `kit-anthropic/spec.yaml`
+- `ghcr.io/janvanrensbergen/claude-code-kit:latest`: Claude Code subscription mixin from `kit-claude-code/spec.yaml`
 - `ghcr.io/janvanrensbergen/openrouter-kit:latest`: OpenRouter provider mixin from `kit-openrouter/spec.yaml`
 - `ghcr.io/janvanrensbergen/copilot-kit:latest`: GitHub Copilot provider mixin from `kit-copilot/spec.yaml`
 
 Model providers are separate mixin kits. The base `omp-kit` carries only the
 provider-neutral `github` credential (`GH_TOKEN`) and general egress. Each
 provider mixin adds its own egress domains and proxy-managed API key
-(`ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY`, `COPILOT_GITHUB_TOKEN`). Select any
+(`CLAUDE_CODE_OAUTH_TOKEN`, `OPENROUTER_API_KEY`, `COPILOT_GITHUB_TOKEN`). Select any
 combination with repeated `--kit` flags:
 
 ```bash
 sbx run omp --kit ghcr.io/janvanrensbergen/omp-kit:latest \
   --kit ghcr.io/janvanrensbergen/copilot-kit:latest \
   --kit ghcr.io/janvanrensbergen/openrouter-kit:latest \
-  --kit ghcr.io/janvanrensbergen/anthropic-kit:latest
+  --kit ghcr.io/janvanrensbergen/claude-code-kit:latest
 ```
 
 The workspace config (`kit-omp/files/workspace/.omp/config.yml`) defaults to
@@ -39,58 +39,169 @@ mixins there (unverified).
 #### Zsh helper
 
 A zsh function that creates (or reattaches to) a per-directory sandbox with the
-Copilot and OpenRouter mixins by default. Add more kits with `--kit REF`,
-Kotlin LSP with `-k`, and extra static MCPs with `--mcp NAME`. Kits and MCPs
-are fixed at sandbox creation, so options are ignored for an existing sandbox.
+Copilot, OpenRouter and Claude Code mixins by default. It writes a per-sandbox
+`sbxenv.yaml` (example below) and starts it with `sbx env run`. Add more kits
+with `--kit REF`, Kotlin LSP with `-k`, extra MCP registrations with
+`--mcp NAME`, and a Claude subscription token for this sandbox with
+`--claude-token FILE`. The file is created once, in
+`${XDG_STATE_HOME:-~/.local/state}/omp-sbx/<name>/sbxenv.yaml`, outside the
+mounted workspace (sbx wants it there). Later runs reuse it and ignore those
+options; edit or delete the file to change the sandbox.
 
 ```zsh
 .omp() {
     local image=ghcr.io/janvanrensbergen/omp-kit:latest
-    local -a kotlin kit_opts mcp_opts help
+    local -a kotlin kit_opts mcp_opts token_opt help
     local -a kits=(
         ghcr.io/janvanrensbergen/copilot-kit:latest
         ghcr.io/janvanrensbergen/openrouter-kit:latest
+        ghcr.io/janvanrensbergen/claude-code-kit:latest
     )
-    local -a mcps=(idea-stream atlassian) create_args=()
+    local -a mcps=(idea-stream atlassian)
     local i
 
     zparseopts -D -F -K -- \
         k=kotlin -kotlin=kotlin \
         -kit+:=kit_opts \
         -mcp+:=mcp_opts \
+        -claude-token:=token_opt \
         h=help -help=help || return 1
 
     if (( $#help )); then
-        print -r -- "usage: .omp [-k|--kotlin] [--kit REF]... [--mcp NAME]... [name]"
-        print -r -- "default kits: copilot, openrouter (anthropic: --kit ghcr.io/janvanrensbergen/anthropic-kit:latest)"
+        print -r -- "usage: .omp [-k|--kotlin] [--kit REF]... [--mcp NAME]... [--claude-token FILE] [name]"
+        print -r -- "default kits: copilot, openrouter, claude-code"
         return 0
     fi
 
-    # zparseopts stores option/value pairs; keep the values (strip "=" from --opt=value).
-    for (( i = 2; i <= $#kit_opts; i += 2 )); do kits+=("${kit_opts[i]#=}"); done
-    for (( i = 2; i <= $#mcp_opts; i += 2 )); do mcps+=("${mcp_opts[i]#=}"); done
-    (( $#kotlin )) && kits+=(ghcr.io/janvanrensbergen/kotlin-lsp-kit:latest)
-
-    # Drop duplicates (e.g. --kit copilot-kit given explicitly), keep order.
-    kits=("${(@u)kits}")
-    mcps=("${(@u)mcps}")
-
     local name="${1:-${PWD:t}-omp${kotlin:+-kt}}"
+    local envfile="${XDG_STATE_HOME:-$HOME/.local/state}/omp-sbx/$name/sbxenv.yaml"
 
-    if sbx list 2>/dev/null |
-        awk -v name="$name" '$1 == name { found = 1 } END { exit !found }'
-    then
-        # Existing sandbox: kits and static MCPs are fixed at creation.
-        (( $#kit_opts + $#mcp_opts + $#kotlin )) &&
-            print -u2 -- ".omp: '$name' exists; ignoring --kit/--mcp/--kotlin"
-        sbx run "$image" --name "$name"
+    if [[ -f $envfile ]]; then
+        # The environment file is the source of truth once it exists.
+        (( $#kit_opts + $#mcp_opts + $#kotlin + $#token_opt )) &&
+            print -u2 -- ".omp: $envfile exists; ignoring --kit/--mcp/--kotlin/--claude-token (edit or delete it to change them)"
     else
-        for i in "${kits[@]}"; do create_args+=(--kit "$i"); done
-        for i in "${mcps[@]}"; do create_args+=(--static-mcp "$i"); done
-        sbx run "$image" --name "$name" "${create_args[@]}"
+        # zparseopts stores option/value pairs; keep the values (strip "=" from --opt=value).
+        for (( i = 2; i <= $#kit_opts; i += 2 )); do kits+=("${kit_opts[i]#=}"); done
+        for (( i = 2; i <= $#mcp_opts; i += 2 )); do mcps+=("${mcp_opts[i]#=}"); done
+        (( $#kotlin )) && kits+=(ghcr.io/janvanrensbergen/kotlin-lsp-kit:latest)
+
+        # Drop duplicates (e.g. --kit copilot-kit given explicitly), keep order.
+        kits=("${(@u)kits}")
+        mcps=("${(@u)mcps}")
+
+        mkdir -p "${envfile:h}" || return 1
+        {
+            print -r -- 'schemaVersion: "1"'
+            print -r -- "name: $name"
+            print -r -- 'agent: omp'
+            # YAML single-quoted scalar: only ' needs escaping (doubled).
+            local q="'" ws="$PWD"
+            print -r -- "workspace: '${ws//$q/$q$q}'"
+            print -r -- 'kits:'
+            print -r -- "  - $image"
+            for i in "${kits[@]}"; do print -r -- "  - $i"; done
+
+            if (( $#token_opt )); then
+                # Per-sandbox Claude subscription token; sbx removes it with the sandbox
+                # and provisions it again on the next create.
+                print -r -- 'secrets:'
+                print -r -- '  anthropic:'
+                local token_file="${token_opt[2]#=}"
+                token_file="${token_file:A}"
+                # Block scalar: no YAML escaping; (q) makes the path safe for sh -c.
+                print -r -- '    command: |'
+                print -r -- "      tr -d '[:space:]' < ${(q)token_file}"
+            fi
+
+            # Approve credential injection per service (only mechanisms/domains we use).
+            print -r -- 'bindings:'
+            print -r -- '  github:'
+            print -r -- '    apiKey:'
+            print -r -- '      domains: [api.github.com, github.com, objects.githubusercontent.com, raw.githubusercontent.com]'
+            if (( ${kits[(I)*copilot-kit*]} )); then
+                print -r -- '  copilot:'
+                print -r -- '    apiKey:'
+                print -r -- '      domains: [api.githubcopilot.com, api.individual.githubcopilot.com, api.business.githubcopilot.com, api.enterprise.githubcopilot.com, copilot.github.com]'
+            fi
+            if (( ${kits[(I)*openrouter-kit*]} )); then
+                print -r -- '  openrouter:'
+                print -r -- '    apiKey:'
+                print -r -- '      domains: [openrouter.ai]'
+            fi
+            if (( ${kits[(I)*claude-code-kit*]} )); then
+                print -r -- '  anthropic:'
+                print -r -- '    apiKey:'
+                print -r -- '      domains: [api.anthropic.com]'
+            fi
+
+            # `sbx env run` has no --static-mcp: attach the registered servers after
+            # create instead (the sandbox then runs in dynamic MCP mode).
+            if (( $#mcps )); then
+                print -r -- 'lifecycle:'
+                print -r -- '  postCreate:'
+                print -r -- '    - name: Connect host MCP registrations'
+                print -r -- '      command: |'
+                print -r -- '        set -eu'
+                print -r -- "        for server in ${mcps[*]}; do"
+                print -r -- '          sbx mcp load "$server" --sandbox "$SBX_SANDBOX_NAME"'
+                print -r -- '        done'
+                print -r -- '      timeout: 3m'
+            fi
+        } > "$envfile" || return 1
     fi
+
+    sbx env run "$envfile"
 }
 ```
+
+For a default sandbox in `~/Projects/myproj` the file looks like this (the
+`secrets:` block only appears with `--claude-token`):
+
+```yaml
+schemaVersion: "1"
+name: myproj-omp
+agent: omp
+workspace: '/Users/me/Projects/myproj'
+kits:
+  - ghcr.io/janvanrensbergen/omp-kit:latest
+  - ghcr.io/janvanrensbergen/copilot-kit:latest
+  - ghcr.io/janvanrensbergen/openrouter-kit:latest
+  - ghcr.io/janvanrensbergen/claude-code-kit:latest
+secrets:
+  anthropic:
+    command: |
+      tr -d '[:space:]' < /Users/me/.config/sbx/anthropic-work.token
+bindings:
+  github:
+    apiKey:
+      domains: [api.github.com, github.com, objects.githubusercontent.com, raw.githubusercontent.com]
+  copilot:
+    apiKey:
+      domains: [api.githubcopilot.com, api.individual.githubcopilot.com, api.business.githubcopilot.com, api.enterprise.githubcopilot.com, copilot.github.com]
+  openrouter:
+    apiKey:
+      domains: [openrouter.ai]
+  anthropic:
+    apiKey:
+      domains: [api.anthropic.com]
+lifecycle:
+  postCreate:
+    - name: Connect host MCP registrations
+      command: |
+        set -eu
+        for server in idea-stream atlassian; do
+          sbx mcp load "$server" --sandbox "$SBX_SANDBOX_NAME"
+        done
+      timeout: 3m
+```
+
+`bindings` approve which stored credential sbx may inject, and on which
+domains (the kit's own `inject` list is the ceiling). Without one, sbx refuses
+to inject that credential. Unverified on a real sbx: the `agent: omp` handle for
+this v2 kit, whether `sbx env run` needs bindings for the non-Claude services
+too, and the `secrets:` entry for a v2 kit credential. MCP servers must be
+registered on the host first (`sbx mcp add`).
 
 The OMP image installs the standalone `omp` binary pinned to 19.0.0, runs
 `rtk init -g --agent pi` for RTK's currently released Pi-compatible setup, and
@@ -140,6 +251,43 @@ sha256, installs it under `~/.local/share/kotlin-lsp/<version>`, links
 `~/.local/bin/kotlin-lsp`, and writes `~/.omp/agent/lsp.json`. To upgrade, bump
 `VERSION` and both `SHA256` values in `kit-kotlin-lsp/spec.yaml`.
 
+#### Claude Code next to OMP
+
+The image also ships the `claude` CLI (pinned by `CLAUDE_CODE_VERSION`) and
+herdr's Claude integration, so run `claude` in any herdr pane. It shares the
+OMP setup instead of keeping a second copy:
+
+- **Instructions:** `kit-omp/files/workspace/CLAUDE.md` imports
+  `.omp/AGENTS.md` and `.omp/RULES.md`. Claude walks up the tree for
+  `CLAUDE.md`, so subfolder workspaces inherit it without `omp-link-parent`.
+- **Skills:** `~/.claude/skills` is a symlink to `~/.omp/agent/skills`.
+- **MCP:** `bash/claude-sync` merges the nearest `.omp/mcp.json` servers into
+  `~/.claude.json` (user scope); the `claude` shell function in `bash/bashrc`
+  runs it before every launch.
+- **Plugins:** `rtk init -g --auto-patch` installs the rtk bash hook for
+  Claude, `egm` is installed from the same pinned checkout OMP uses, and `ketch`
+  is a plain CLI on `PATH`. `ohmyjev` and `pi-blackhole-omp` stay OMP-only.
+
+**Billing.** Only use a subscription token. Claude Code ranks
+`ANTHROPIC_API_KEY` above subscription login, so never store an `anthropic`
+API key (global or scoped) and never set that variable. Per sandbox, run
+`claude setup-token` as that account, save the token to a file, and start the
+sandbox with the helper:
+
+```bash
+.omp --claude-token ~/.config/sbx/anthropic-work.token
+```
+
+The helper's `sbxenv.yaml` (above) provisions the token as a sandbox-scoped
+secret and carries the `anthropic` binding that approves its injection.
+
+Do not run `/login` inside the sandbox (it recreates a global secret that
+overrides every sandbox), and check `/status` shows a subscription login, not
+an API key. `sbx rm` deletes sandbox-scoped secrets, so re-set it on recreate.
+Never point OMP at a Claude subscription: Anthropic only allows subscription
+login in the unmodified Claude Code binary. See
+`docs/research/claude-code-alongside-omp.md`.
+
 #### Linking subfolder workspaces to the sandbox-root `.omp`
 
 The kit installs `.omp` only in the sandbox's top folder. Herdr workspaces
@@ -176,11 +324,12 @@ own binding rather than a runtime argument.
 | `skills/`  | Skill packages (Agent Skills format, one dir each) |
 | `Dockerfile` | Builds the Oh My Pi sandbox image (published to `ghcr.io/janvanrensbergen/omp-sandbox`) |
 | `kit-omp/spec.yaml` | Canonical OMP sbx kit spec (schemaVersion 2; zipped & published to `ghcr.io/janvanrensbergen/omp-kit`) |
-| `kit-anthropic/spec.yaml`, `kit-openrouter/spec.yaml`, `kit-copilot/spec.yaml` | Model-provider mixin kits (egress + proxy-managed API key; published to `ghcr.io/janvanrensbergen/{anthropic,openrouter,copilot}-kit`) |
+| `kit-claude-code/spec.yaml`, `kit-openrouter/spec.yaml`, `kit-copilot/spec.yaml` | Model-provider mixin kits (egress + proxy-managed API key; published to `ghcr.io/janvanrensbergen/{claude-code,openrouter,copilot}-kit`) |
 | `kit-kotlin-lsp/spec.yaml` | Kotlin LSP mixin kit for the OMP sandbox (published to `ghcr.io/janvanrensbergen/kotlin-lsp-kit`) |
 | `omp/config.yml` | Oh My Pi runtime resource-path configuration |
 | `docs/` | Reference notes (e.g. GitHub Copilot model pricing) |
 | `prompts/` `themes/` `extensions/` | Optional resource categories; `extensions/rtk.js` supplies the OMP RTK bash rewrite hook |
+| `bash/claude-sync` | Merges the sandbox's `.omp/mcp.json` MCP servers into Claude Code's user config; run by the `claude` shell function |
 | `bash/omp-link-parent` | Mirrors a subfolder workspace's `.omp` entries from the sandbox-root `.omp` (see above); bound to `prefix+alt+o` / `prefix+alt+shift+o` (`--force`) in `herdr/config.toml` |
 
 The RTK bash rewrite hook ships as a local OMP extension (`extensions/rtk.js`)

@@ -81,3 +81,10 @@ fi
 #   export OMP_AUTOSTART_DONE=1
 #   omp
 # fi
+
+# Share the sandbox's .omp/mcp.json MCP servers with Claude Code before each
+# launch (see bash/claude-sync).
+claude() {
+  claude-sync || echo "claude-sync failed; continuing without shared MCP servers" >&2
+  command claude "$@"
+}

@@ -74,8 +74,8 @@ permissions:
       - 192.168.0.0/16
       - 169.254.169.254/32
 
-# Model-provider credentials (anthropic, openrouter, copilot) live in their own
-# mixin kits (kit-anthropic, kit-openrouter, kit-copilot); pick any combination
+# Model-provider credentials (claude-code, openrouter, copilot) live in their own
+# mixin kits (kit-claude-code, kit-openrouter, kit-copilot); pick any combination
 # with extra `--kit` flags. Only the provider-neutral `github` secret stays here.
 credentials:
   - service: github
