@@ -270,6 +270,7 @@ OMP setup instead of keeping a second copy:
 - **MCP:** the `docker-gateway` server is baked into `claude/claude.json`; keep it in step with `.omp/mcp.json`. `bash/claude-sync` only pre-accepts folder trust in
   `~/.claude.json`; the `claude` shell function in `bash/bashrc`
   runs it before every launch.
+- **Commands:** `claude/commands/*.md` install to `~/.claude/commands/`, so `/investigate` (Architect, read-only) and `/implement` (Dev, TDD) and `/review` (Reviewer, read-only) work in every project. Add a file there and rebuild the image to ship another.
 - **Plugins:** `rtk init -g --auto-patch` installs the rtk bash hook for
   Claude, `egm` is installed from the same pinned checkout OMP uses, and `ketch`
   is a plain CLI on `PATH`. `ohmyjev` and `pi-blackhole-omp` stay OMP-only.

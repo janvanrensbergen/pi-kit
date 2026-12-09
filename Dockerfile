@@ -45,6 +45,7 @@ COPY --chown=agent:agent --chmod=755 bash/claude-sync /home/agent/.local/bin/cla
 COPY --chown=agent:agent claude/claude.json /home/agent/.claude.json
 COPY --chown=agent:agent claude/settings.json /home/agent/.claude/settings.json
 COPY --chown=agent:agent claude/agents/ /home/agent/.claude/agents/
+COPY --chown=agent:agent claude/commands/ /home/agent/.claude/commands/
 COPY --chown=agent:agent --chmod=755 claude/statusline.sh /home/agent/.claude/statusline.sh
 COPY --chown=agent:agent rtk/config.toml /home/agent/.config/rtk/config.toml
 COPY --chown=agent:agent herdr/config.toml /home/agent/.config/herdr/config.toml
