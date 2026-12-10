@@ -62,7 +62,7 @@ jobs:
 
   publish-omp:
     needs: changes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     env:
       IMAGE: ghcr.io/janvanrensbergen/omp-sandbox
       # On a push to main, only rebuild/republish what actually changed. A
@@ -72,10 +72,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-
-      - name: Set up QEMU
-        if: env.FORCE_ALL == 'true' || needs.changes.outputs.image == 'true'
-        uses: docker/setup-qemu-action@v4
 
       - name: Set up Docker Buildx
         if: env.FORCE_ALL == 'true' || needs.changes.outputs.image == 'true'
@@ -99,9 +95,9 @@ jobs:
           tags: |
             ${{ env.IMAGE }}:${{ github.sha }}
             ${{ env.IMAGE }}:latest
-          platforms: linux/amd64,linux/arm64
+          platforms: linux/arm64
           build-args: |
-            OMP_VERSION=19.4.1
+            OMP_VERSION=19.4.11
 
       - name: Install sbx
         if: env.FORCE_ALL == 'true' || needs.changes.outputs.kit_omp == 'true' || needs.changes.outputs.kit_kotlin_lsp == 'true' || needs.changes.outputs.kit_claude_code == 'true' || needs.changes.outputs.kit_openrouter == 'true' || needs.changes.outputs.kit_copilot == 'true'
