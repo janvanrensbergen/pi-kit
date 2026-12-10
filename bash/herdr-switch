@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# usage: herdr-switch  — popup listing open workspaces. Press 1-9 to jump, or ↑/↓ (or Tab) to move and Enter to switch. Esc/q cancels.
+mapfile -t rows < <(herdr workspace list | jq -r '.result.workspaces[] | [.workspace_id, .label, .agent_status, .focused] | @tsv')
+n=${#rows[@]}
+[ "$n" -gt 0 ] || exit 0
+sel=0
+for i in "${!rows[@]}"; do IFS=$'\t' read -r _ _ _ f <<<"${rows[i]}"; [ "$f" = true ] && sel=$i; done
+
+draw() {
+  printf '\033[H\033[J Switch workspace  (1-9 jump · ↑/↓ move · Enter go · Esc cancel)\n\n'
+  for i in "${!rows[@]}"; do
+    IFS=$'\t' read -r _ label status f <<<"${rows[i]}"
+    mark=' '; [ "$f" = true ] && mark='*'
+    line=$(printf ' %s %d  %-24s %s' "$mark" "$((i + 1))" "$label" "$status")
+    if [ "$i" -eq "$sel" ]; then printf '\033[7m%s\033[0m\n' "$line"; else printf '%s\n' "$line"; fi
+  done
+}
+
+go() { herdr workspace focus "${rows[$1]%%$'\t'*}" >/dev/null; exit 0; }
+
+tput civis 2>/dev/null; trap 'tput cnorm 2>/dev/null' EXIT
+while true; do
+  draw
+  IFS= read -rsn1 k || exit 0
+  case $k in
+    [1-9]) [ "$k" -le "$n" ] && go "$((k - 1))" ;;
+    $'\t') sel=$(((sel + 1) % n)) ;;
+    '') go "$sel" ;;
+    j) sel=$(((sel + 1) % n)) ;;
+    k) sel=$(((sel + n - 1) % n)) ;;
+    q) exit 0 ;;
+    $'\e')
+      # lone Esc cancels; arrows arrive as ESC [ A/B, Shift-Tab as ESC [ Z
+      if IFS= read -rsn2 -t 0.05 rest; then
+        case $rest in
+          '[B') sel=$(((sel + 1) % n)) ;;
+          '[A' | '[Z') sel=$(((sel + n - 1) % n)) ;;
+        esac
+      else exit 0; fi ;;
+  esac
+done

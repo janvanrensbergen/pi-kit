@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# usage: herdr-new <omp|claude>  — type a dir (Tab completes), opens a workspace there running the agent.
+agent=${1:?agent}
+start=$(herdr pane current 2>/dev/null | jq -r '.result.pane.foreground_cwd // .result.pane.cwd // empty')
+[ -d "$start" ] || start=$PWD
+start=${start%/}/
+echo "Directory for $agent (Tab completes, Enter confirms):"
+read -e -i "$start" -p "> " dir || exit 0
+dir=${dir/#\~/$HOME}
+[ -d "$dir" ] || { echo "Not a directory: $dir"; read -r; exit 1; }
+dir=$(cd "$dir" && pwd)
+out=$(herdr workspace create --cwd "$dir" --label "$(basename "$dir")" --focus) || { echo "$out"; read -r; exit 1; }
+herdr pane run "$(jq -r '.result.root_pane.pane_id' <<<"$out")" "$agent"

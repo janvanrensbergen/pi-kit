@@ -41,6 +41,8 @@ ENV COPILOT_INTEGRATION_ID=copilot-developer-cli
 ENV PATH="/home/agent/.local/bin:/home/agent/.bun/bin:${PATH}"
 COPY --chown=agent:agent bash/bashrc /home/agent/.bashrc
 COPY --chown=agent:agent --chmod=755 bash/claude-sync /home/agent/.local/bin/claude-sync
+COPY --chown=agent:agent --chmod=755 bash/herdr-new /home/agent/.local/bin/herdr-new
+COPY --chown=agent:agent --chmod=755 bash/herdr-switch /home/agent/.local/bin/herdr-switch
 COPY --chown=agent:agent claude/claude.json /home/agent/.claude.json
 COPY --chown=agent:agent claude/settings.json /home/agent/.claude/settings.json
 COPY --chown=agent:agent claude/CLAUDE.md /home/agent/.claude/CLAUDE.md

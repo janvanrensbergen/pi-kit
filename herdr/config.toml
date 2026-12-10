@@ -2,3 +2,24 @@ onboarding = false
 
 [terminal]
 default_shell = "/bin/bash"
+
+[[keys.command]]
+key = "prefix+o"
+type = "popup"
+command = "herdr-new omp"
+width = "60%"
+height = "20%"
+
+[[keys.command]]
+key = "prefix+c"
+type = "popup"
+command = "herdr-new claude"
+width = "60%"
+height = "20%"
+
+[[keys.command]]
+key = "prefix+m"
+type = "popup"
+command = "herdr-switch"
+width = "40%"
+height = "30%"
