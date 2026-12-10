@@ -71,7 +71,6 @@ task:
     egm-comprehension: &egm_goldfish
       - github-copilot/gpt-5.6-sol:low
       - github-copilot/claude-sonnet-5:low
-      - github-copilot/gpt-5-mini:low
       - openrouter/z-ai/glm-5.3:low
       - openrouter/anthropic/claude-sonnet-5:low
     egm-codebase-details: *egm_goldfish

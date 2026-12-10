@@ -73,7 +73,6 @@ RUN curl -fsSL https://bun.sh/install | bash \
     && rtk init -g --auto-patch \
     && claude plugin marketplace add /home/agent/.omp/plugins/cache/marketplaces/egm \
     && claude plugin install egm@egm \
-    && omp plugin install github:RockinPaul/pi-blackhole-omp \
     && omp plugin install ohmyjev@${OHMYJEV_VERSION} \
     && omp plugin config set ohmyjev writeGate false
 
@@ -87,8 +86,6 @@ RUN curl -fsSL https://bun.sh/install | bash \
  # Project-level OMP config (AGENTS.md, RULES.md, config.yml, mcp.json). The `omp` shell
  # function in bash/bashrc symlinks these into ./.omp of the current directory.
  COPY --chown=agent:agent omp/project /home/agent/.omp/project
- # Blackhole global settings: footer status bar off (compaction and memory keep running).
- COPY --chown=agent:agent omp/pi-blackhole-config.json /home/agent/.omp/agent/pi-blackhole/pi-blackhole-config.json
  # Herdr's omp integration needs ~/.omp/agent/extensions, so install it after the COPY above.
  RUN herdr integration install omp && herdr integration install claude && herdr plugin install --yes cloudmanic/herdr-plus
  # Claude Code reads the same skills as OMP: one SKILL.md tree, two entry points.

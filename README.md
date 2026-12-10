@@ -308,7 +308,7 @@ OMP setup instead of keeping a second copy:
 - **Commands:** `claude/commands/*.md` install to `~/.claude/commands/`, so `/investigate` (Architect, read-only) and `/implement` (Dev, TDD) and `/review` (Reviewer, read-only) work in every project. Add a file there and rebuild the image to ship another.
 - **Plugins:** `rtk init -g --auto-patch` installs the rtk bash hook for
   Claude, `egm` is installed from the same pinned checkout OMP uses, and `ketch`
-  is a plain CLI on `PATH`. `ohmyjev` and `pi-blackhole-omp` stay OMP-only.
+  is a plain CLI on `PATH`. `ohmyjev` stays OMP-only.
 
 **Billing.** Only use a subscription token. Claude Code ranks
 `ANTHROPIC_API_KEY` above subscription login, so never store an `anthropic`
