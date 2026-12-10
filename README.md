@@ -231,7 +231,7 @@ this v2 kit, whether `sbx env run` needs bindings for the non-Claude services
 too, and the `secrets:` entry for a v2 kit credential. MCP servers must be
 registered on the host first (`sbx mcp add`).
 
-The OMP image installs the standalone `omp` binary pinned to 19.0.0, runs
+The OMP image installs the standalone `omp` binary pinned to 19.4.1, runs
 `rtk init -g --agent pi` for RTK's currently released Pi-compatible setup, and
 ships `extensions/rtk.js` into OMP's extension directory so OMP bash calls are
 rewritten through `rtk rewrite`. It starts directly with `[herdr]`, Herdr opens
