@@ -65,12 +65,25 @@ options; edit or delete the file to change the sandbox.
         -kit+:=kit_opts \
         -mcp+:=mcp_opts \
         -claude-token:=token_opt \
+        -account:=account_opt \
+        a=acc_a m=acc_m \
         h=help -help=help || return 1
 
     if (( $#help )); then
-        print -r -- "usage: .omp [-k|--kotlin] [--kit REF]... [--mcp NAME]... [--claude-token FILE] [name]"
+        print -r -- "usage: .omp [-k|--kotlin] [--kit REF]... [--mcp NAME]... [--claude-token FILE | -a | -m | --account athumi|moac] [name]"
         print -r -- "default kits: copilot, openrouter, claude-code"
         return 0
+    fi
+
+    (( $#acc_a )) && account_opt+=(--account athumi)
+    (( $#acc_m )) && account_opt+=(--account moac)
+    if (( $#account_opt > 2 )); then print -u2 -- ".omp: pick one account"; return 1; fi
+    if (( $#account_opt )); then
+        (( $#token_opt )) && { print -u2 -- ".omp: use either --account or --claude-token"; return 1; }
+        case "${account_opt[2]#=}" in
+            athumi|moac) token_opt=(--claude-token "$HOME/.config/sbx/anthropic-${account_opt[2]#=}.token") ;;
+            *) print -u2 -- ".omp: unknown account '${account_opt[2]#=}' (athumi|moac)"; return 1 ;;
+        esac
     fi
 
     local name="${1:-${PWD:t}-omp${kotlin:+-kt}}"
@@ -79,7 +92,7 @@ options; edit or delete the file to change the sandbox.
     if [[ -f $envfile ]]; then
         # The environment file is the source of truth once it exists.
         (( $#kit_opts + $#mcp_opts + $#kotlin + $#token_opt )) &&
-            print -u2 -- ".omp: $envfile exists; ignoring --kit/--mcp/--kotlin/--claude-token (edit or delete it to change them)"
+            print -u2 -- ".omp: $envfile exists; ignoring --kit/--mcp/--kotlin/--claude-token/--account/-a/-m (edit or delete it to change them)"
     else
         # zparseopts stores option/value pairs; keep the values (strip "=" from --opt=value).
         for (( i = 2; i <= $#kit_opts; i += 2 )); do kits+=("${kit_opts[i]#=}"); done
@@ -168,7 +181,7 @@ options; edit or delete the file to change the sandbox.
 ```
 
 For a default sandbox in `~/Projects/myproj` the file looks like this (the
-`secrets:` block only appears with `--claude-token`):
+`secrets:` block only appears with `--claude-token`, `--account`, `-a` or `-m`):
 
 ```yaml
 schemaVersion: "1"
